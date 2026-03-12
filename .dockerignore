@@ -1,0 +1,16 @@
+# VCS
+.git/
+
+# Build output
+target/
+
+# IDE and local metadata
+.idea/
+.vscode/
+
+# Logs and env
+*.log*
+.env*
+
+# Keep build context small for Java/Maven
+**/.DS_Store

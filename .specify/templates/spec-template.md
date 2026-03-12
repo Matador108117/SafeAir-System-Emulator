@@ -89,11 +89,22 @@
 - **FR-003**: Users MUST be able to [key interaction, e.g., "reset their password"]
 - **FR-004**: System MUST [data requirement, e.g., "persist user preferences"]
 - **FR-005**: System MUST [behavior, e.g., "log all security events"]
+- **FR-006**: System MUST document UML alignment for any new or changed architectural element.
+- **FR-007**: System MUST enforce all constitution-defined domain validations in executable code.
+- **FR-008**: System MUST preserve mandatory package boundaries and factory-only instantiation paths.
 
 *Example of marking unclear requirements:*
 
-- **FR-006**: System MUST authenticate users via [NEEDS CLARIFICATION: auth method not specified - email/password, SSO, OAuth?]
-- **FR-007**: System MUST retain user data for [NEEDS CLARIFICATION: retention period not specified]
+- **FR-009**: System MUST authenticate users via [NEEDS CLARIFICATION: auth method not specified - email/password, SSO, OAuth?]
+- **FR-010**: System MUST retain user data for [NEEDS CLARIFICATION: retention period not specified]
+
+### Constitution Alignment *(mandatory)*
+
+- **CA-001**: Specify which UML components are affected and how conformance is preserved.
+- **CA-002**: Confirm stack/runtime constraints (language, framework, build, packaging, port).
+- **CA-003**: Confirm whether domain formulas/ranges are introduced or changed and how they are validated.
+- **CA-004**: Identify required unit/integration tests and expected coverage impact.
+- **CA-005**: List any potential constitutional violations and justification (must be empty before merge).
 
 ### Key Entities *(include if feature involves data)*
 
@@ -113,3 +124,4 @@
 - **SC-002**: [Measurable metric, e.g., "System handles 1000 concurrent users without degradation"]
 - **SC-003**: [User satisfaction metric, e.g., "90% of users successfully complete primary task on first attempt"]
 - **SC-004**: [Business metric, e.g., "Reduce support tickets related to [X] by 50%"]
+- **SC-005**: [Constitution metric, e.g., "100% of applicable constitution checks pass in review"]

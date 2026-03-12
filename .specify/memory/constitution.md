@@ -1,50 +1,140 @@
-# [PROJECT_NAME] Constitution
-<!-- Example: Spec Constitution, TaskFlow Constitution, etc. -->
+<!--
+Sync Impact Report
+- Version change: 1.0.0 -> 2.0.0
+- Modified principles:
+	- IV. Domain Rule Enforcement and Simulation Integrity -> IV. Domain Rule Enforcement and Simulation Integrity (windowFactor multiplier amended from 0.05 to 0.08)
+- Added sections:
+	- None
+- Removed sections:
+	- None
+- Templates requiring updates:
+	- ✅ no changes required: .specify/templates/plan-template.md
+	- ✅ no changes required: .specify/templates/spec-template.md
+	- ✅ no changes required: .specify/templates/tasks-template.md
+	- ⚠ pending: .specify/templates/commands/*.md (directory not present in repository)
+- Follow-up TODOs:
+	- None
+-->
+
+# SAFE AIR SYSTEM EMULATOR Constitution
 
 ## Core Principles
 
-### [PRINCIPLE_1_NAME]
-<!-- Example: I. Library-First -->
-[PRINCIPLE_1_DESCRIPTION]
-<!-- Example: Every feature starts as a standalone library; Libraries must be self-contained, independently testable, documented; Clear purpose required - no organizational-only libraries -->
+### I. UML-First Architecture Compliance
+The PlantUML architecture is the binding source of truth for structural design. All
+packages, classes, interfaces, abstract classes, relationships, and responsibilities MUST
+match the UML definition unless the UML itself is formally amended first. Abstract classes
+MUST remain abstract, interfaces MUST not be replaced by concrete classes, and Emulator
+MUST remain the central orchestrator while EmulatorManager manages multiple Emulator
+instances.
 
-### [PRINCIPLE_2_NAME]
-<!-- Example: II. CLI Interface -->
-[PRINCIPLE_2_DESCRIPTION]
-<!-- Example: Every library exposes functionality via CLI; Text in/out protocol: stdin/args → stdout, errors → stderr; Support JSON + human-readable formats -->
+Rationale: This prevents architectural drift and preserves consistency between design,
+implementation, and review.
 
-### [PRINCIPLE_3_NAME]
-<!-- Example: III. Test-First (NON-NEGOTIABLE) -->
-[PRINCIPLE_3_DESCRIPTION]
-<!-- Example: TDD mandatory: Tests written → User approved → Tests fail → Then implement; Red-Green-Refactor cycle strictly enforced -->
+### II. Fixed Technical Stack and Runtime Contract
+Implementations MUST use Java 21.0.5, Spring Boot 4.0.3, Maven 3.8.7, and jar packaging.
+Default server port MUST be 8080. Dockerization is mandatory. UUID values MUST use
+java.util.UUID. Reactive stack adoption is prohibited unless explicitly approved through a
+constitution amendment.
 
-### [PRINCIPLE_4_NAME]
-<!-- Example: IV. Integration Testing -->
-[PRINCIPLE_4_DESCRIPTION]
-<!-- Example: Focus areas requiring integration tests: New library contract tests, Contract changes, Inter-service communication, Shared schemas -->
+Rationale: Fixed platform constraints reduce environment variance and simplify deployment
+and support.
 
-### [PRINCIPLE_5_NAME]
-<!-- Example: V. Observability, VI. Versioning & Breaking Changes, VII. Simplicity -->
-[PRINCIPLE_5_DESCRIPTION]
-<!-- Example: Text I/O ensures debuggability; Structured logging required; Or: MAJOR.MINOR.BUILD format; Or: Start simple, YAGNI principles -->
+### III. Structural Boundaries and Factory Enforcement
+The package structure under com.safeair.emulator MUST be preserved: abstracts, api
+(client, dto, mqtt), emulation (impl, simulation, core), manager, config, and tests.
+Sensor and Electrodomestic implementations MUST be instantiated only through
+SensorFactory and ElectrodomesticFactory. Direct instantiation outside factories is
+forbidden. Controllers MUST contain no business logic. Bidirectional circular dependencies
+are forbidden.
 
-## [SECTION_2_NAME]
-<!-- Example: Additional Constraints, Security Requirements, Performance Standards, etc. -->
+Rationale: Clear boundaries ensure maintainability, testability, and replaceability of
+components.
 
-[SECTION_2_CONTENT]
-<!-- Example: Technology stack requirements, compliance standards, deployment policies, etc. -->
+### IV. Domain Rule Enforcement and Simulation Integrity
+All domain constraints MUST be enforced in code:
+- MiniSplit temperature MUST be in [19, 30].
+- HumidifierPurifier level MUST be in [1, 5].
+- AirExtractor state MUST be in {0, 1}.
+- Room dispersionRate MUST be generated randomly in [0.15, 0.20].
+- areaFactor MUST be sqrt(roomSquareMeters).
+- windowFactor MUST be 1 + (windowCount * 0.08).
 
-## [SECTION_3_NAME]
-<!-- Example: Development Workflow, Review Process, Quality Gates, etc. -->
+Validation failures MUST be explicit and testable. Business rules MUST NOT be embedded in
+DTOs.
 
-[SECTION_3_CONTENT]
-<!-- Example: Code review requirements, testing gates, deployment approval process, etc. -->
+Rationale: Emulator behavior must remain physically and logically consistent with design
+intent.
+
+### V. Verification-First Quality Gates
+JUnit 5 is mandatory. Minimum 80% test coverage is mandatory for Emulator,
+RoomEnvironmentHelper, and both factories. Integration tests are mandatory for API Storage
+Client and MQTT Publisher (with mocked broker unless Testcontainers-based real integration
+is explicitly required). Before merge to develop, all tests MUST pass, Sonar must report no
+critical issues, TODO comments are forbidden, unused imports are forbidden, and
+commented-out code is forbidden.
+
+Rationale: Enforced verification prevents regressions in core orchestration and simulation
+logic.
+
+## Additional Technical Standards
+
+Docker images MUST use a multi-stage build with Eclipse Temurin 21, expose port 8080, and
+start the packaged jar via ENTRYPOINT. Field injection in Spring is forbidden; constructor
+injection is required. Wildcard imports are forbidden. Static state in Emulator is
+forbidden.
+
+Reference Docker baseline:
+
+```Dockerfile
+FROM maven:3.9-eclipse-temurin-21 AS build
+WORKDIR /app
+COPY . .
+RUN mvn clean package -DskipTests
+
+FROM eclipse-temurin:21-jre
+WORKDIR /app
+COPY --from=build /app/target/*.jar app.jar
+EXPOSE 8080
+ENTRYPOINT ["java","-jar","app.jar"]
+```
+
+## Delivery Workflow and Branch Governance
+
+Branching model is mandatory:
+- master is production-ready and stable.
+- develop is the integration branch.
+- release/x.x.x is for release preparation.
+- feature/* is for new features.
+
+Workflow is mandatory:
+1. Create master.
+2. Create develop from master.
+3. Create feature branches from develop.
+4. Merge feature branches into develop.
+5. Create release branch when develop is stable.
+6. Merge validated release into master and tag version.
+
+Direct commits to master are forbidden.
 
 ## Governance
-<!-- Example: Constitution supersedes all other practices; Amendments require documentation, approval, migration plan -->
 
-[GOVERNANCE_RULES]
-<!-- Example: All PRs/reviews must verify compliance; Complexity must be justified; Use [GUIDANCE_FILE] for runtime development guidance -->
+This constitution overrides conflicting local conventions and templates. Compliance MUST be
+checked during planning, specification, task generation, implementation, and review.
 
-**Version**: [CONSTITUTION_VERSION] | **Ratified**: [RATIFICATION_DATE] | **Last Amended**: [LAST_AMENDED_DATE]
-<!-- Example: Version: 2.1.1 | Ratified: 2025-06-13 | Last Amended: 2025-07-16 -->
+Amendment process:
+1. Propose amendment with explicit rationale and impacted sections.
+2. Assess compatibility impact and classify version bump:
+	 - MAJOR for incompatible governance changes or principle removals/redefinitions.
+	 - MINOR for new principles/sections or materially expanded mandatory guidance.
+	 - PATCH for clarifications and non-semantic wording updates.
+3. Update dependent templates and guidance documents in the same change set.
+4. Record the Sync Impact Report at the top of this file.
+
+Compliance review expectations:
+- Every pull request MUST include a constitution compliance check.
+- Any justified deviation MUST be documented as a temporary exception and tracked to
+	closure.
+- Missing compliance evidence blocks merge.
+
+**Version**: 2.0.0 | **Ratified**: 2026-03-12 | **Last Amended**: 2026-03-12

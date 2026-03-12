@@ -31,7 +31,14 @@
 
 *GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
 
-[Gates determined based on constitution file]
+- [ ] UML conformance: proposed classes/packages/relationships match the architecture source.
+- [ ] Stack lock: Java 21.0.5, Spring Boot 4.0.3, Maven 3.8.7, jar packaging, port 8080.
+- [ ] Structural boundaries: package tree and responsibilities respect constitution rules.
+- [ ] Factory enforcement: Sensor and Electrodomestic are created only via factories.
+- [ ] Domain constraints: all non-negotiable ranges/formulas are explicitly validated.
+- [ ] Testing gates: plan includes JUnit 5 strategy and required integration tests.
+- [ ] Quality gates: Sonar critical issues, TODOs, unused imports, and commented-out code are addressed.
+- [ ] Delivery governance: branch strategy and merge expectations are represented.
 
 ## Project Structure
 
