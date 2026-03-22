@@ -1,5 +1,16 @@
 package com.safeair.emulator.emulation.core;
 
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicLong;
+
 import com.safeair.emulator.abstracts.Electrodomestic;
 import com.safeair.emulator.abstracts.SendInfo;
 import com.safeair.emulator.abstracts.Sensor;
@@ -14,16 +25,6 @@ import com.safeair.emulator.emulation.simulation.RoomEnvironmentHelper;
 import com.safeair.emulator.emulation.simulation.SeededRandomSource;
 import com.safeair.emulator.emulation.simulation.SimulationEngine;
 import com.safeair.emulator.manager.EmulatorLifecycleState;
-import java.time.Instant;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
-import java.util.concurrent.Executors;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicLong;
 
 public class Emulator {
     private final UUID uuid;
@@ -137,7 +138,7 @@ public class Emulator {
 
         TelemetryPayload payload = new TelemetryPayload(
                 Instant.now(),
-                uuid,
+            shortEmulatorId(),
                 tickDurationMs,
                 telemetryQueue.size(),
                 activeEmulatorCount,
@@ -153,6 +154,11 @@ public class Emulator {
                 sensorData,
                 devices);
         telemetryQueue.offer(payload);
+    }
+
+    private String shortEmulatorId() {
+        String compact = uuid.toString().replace("-", "");
+        return compact.substring(0, 8);
     }
 
     public EmulatorLifecycleState state() {

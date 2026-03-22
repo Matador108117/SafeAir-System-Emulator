@@ -7,7 +7,7 @@ import java.util.UUID;
 
 public final class TelemetryPayload {
     private final Instant timestamp;
-    private final UUID emulatorId;
+    private final String emulatorId;
     private final long tickDurationMs;
     private final int queueSize;
     private final int activeEmulatorCount;
@@ -18,7 +18,7 @@ public final class TelemetryPayload {
 
     public TelemetryPayload(
             Instant timestamp,
-            UUID emulatorId,
+            String emulatorId,
             long tickDurationMs,
             int queueSize,
             int activeEmulatorCount,
@@ -37,8 +37,35 @@ public final class TelemetryPayload {
         this.devices = devices == null ? Map.of() : Collections.unmodifiableMap(devices);
     }
 
+    public TelemetryPayload(
+            Instant timestamp,
+            UUID emulatorId,
+            long tickDurationMs,
+            int queueSize,
+            int activeEmulatorCount,
+            long droppedTelemetryCount,
+            RoomStateSnapshot roomState,
+            Map<String, Double> sensors,
+            Map<String, DeviceState> devices) {
+        this(
+                timestamp,
+                shortId(emulatorId),
+                tickDurationMs,
+                queueSize,
+                activeEmulatorCount,
+                droppedTelemetryCount,
+                roomState,
+                sensors,
+                devices);
+    }
+
+    private static String shortId(UUID uuid) {
+        String compact = uuid.toString().replace("-", "");
+        return compact.substring(0, 8);
+    }
+
     public Instant timestamp() { return timestamp; }
-    public UUID emulatorId() { return emulatorId; }
+    public String emulatorId() { return emulatorId; }
     public long tickDurationMs() { return tickDurationMs; }
     public int queueSize() { return queueSize; }
     public int activeEmulatorCount() { return activeEmulatorCount; }
