@@ -1,0 +1,514 @@
+@startuml air safe System Emulator@startuml
+
+skinparam {
+  BackgroundColor #0D1117
+  RoundCorner 12
+
+  PackageBackgroundColor #161B22
+  PackageBorderColor #30363D
+  PackageFontColor #E6EDF3
+  PackageFontSize 13
+  PackageFontStyle bold
+
+  ClassBackgroundColor #1C2128
+  ClassBorderColor #30363D
+  ClassFontColor #E6EDF3
+  ClassFontSize 12
+  ClassHeaderBackgroundColor #21262D
+  ClassAttributeFontColor #8B949E
+  ClassAttributeFontSize 11
+  ClassStereotypeFontColor #58A6FF
+
+  InterfaceBackgroundColor #1C2128
+  InterfaceBorderColor #388BFD
+  InterfaceFontColor #79C0FF
+  InterfaceHeaderBackgroundColor #1C2128
+
+  AbstractClassBackgroundColor #1C2128
+  AbstractClassBorderColor #3FB950
+  AbstractClassFontColor #56D364
+  AbstractClassHeaderBackgroundColor #1C2128
+
+  ArrowColor #58A6FF
+  ArrowThickness 1.2
+  ArrowFontColor #E6EDF3
+
+  NoteBackgroundColor #21262D
+  NoteBorderColor #30363D
+  NoteFontColor #8B949E
+  NoteFontSize 10
+
+  Shadowing false
+  Padding 6
+  Margin 6
+}
+
+skinparam package {
+  Style Rectangle
+}
+
+' =============================================
+' SAFE AIR SYSTEM EMULATOR
+' =============================================
+package "⬡  Safe Air System Emulator" #0D1117 {
+
+  ' =============================================
+  ' ABSTRACTS
+  ' =============================================
+  package "Abstracts" #161B22 {
+
+    abstract class Sensor {
+      + {abstract} read()
+    }
+
+    abstract class SendInfo {
+      + {abstract} send(data)
+    }
+
+    abstract class SizedDevice {
+      # int width
+      # int height
+    }
+
+    abstract class Electrodomestic {
+      - boolean isOn
+      + toggle()
+      + {abstract} setState(value)
+    }
+  }
+
+  ' =============================================
+  ' API CONNECTION
+  ' =============================================
+  package "API Connection" #161B22 {
+
+    interface Request {
+      + getSetup(uuid: UUID): DtoSetup
+    }
+
+    interface Subject {
+      + publish(topic, payload)
+    }
+
+    class MQTTPublisher {
+      + send(data)
+    }
+
+    class ApiStorageClient {
+      + send(data)
+      + getSetup(uuid: UUID): DtoSetup
+    }
+
+    class MQTTBroker <<external>> {
+    }
+
+    class DtoSetup {
+      - UUID   emulatorId
+      - int    updateIntervalSec
+      - int    roomSquareMeters
+      - int    windowCount
+      - int    sensorTypes[]
+      - int    deviceTypes[]
+    }
+
+    Request          <|..  ApiStorageClient
+    Subject          <|..  MQTTPublisher
+    SendInfo         <|--  MQTTPublisher
+    SendInfo         <|--  ApiStorageClient
+    ApiStorageClient  -->  DtoSetup
+    MQTTPublisher     -->  MQTTBroker
+  }
+
+  ' =============================================
+  ' EMULATOR MANAGER
+  ' =============================================
+  class EmulatorManager {
+    - Emulator[] emulators
+    - Request    requestInfo
+    ..
+    + addEmulator(emulator)
+    + removeEmulator(uuid)
+    + setupAll()
+    + setup(uuid)
+    + startAll()
+    + stopAll()
+    + getEmulator(uuid): Emulator
+  }
+
+  EmulatorManager --> Request
+  EmulatorManager --> DtoSetup
+
+  ' =============================================
+  ' EMULATION
+  ' =============================================
+  package "Emulation" #0D1117 {
+
+    ' -----------------------------------------------
+    ' IMPL
+    ' -----------------------------------------------
+    package "Impl" #161B22 {
+
+      class HumiditySensor
+      class TemperatureSensor
+      class PM25Sensor
+      class CO2Sensor
+
+      Sensor <|-- HumiditySensor
+      Sensor <|-- TemperatureSensor
+      Sensor <|-- PM25Sensor
+      Sensor <|-- CO2Sensor
+
+      class MiniSplit {
+        + setState(degrees)
+      }
+      class HumidifierPurifier {
+        + setState(level)
+      }
+      class AirExtractor {
+        + setState(onOff)
+      }
+
+      Electrodomestic <|-- MiniSplit
+      Electrodomestic <|-- HumidifierPurifier
+      Electrodomestic <|-- AirExtractor
+      SizedDevice     <|-- MiniSplit
+      SizedDevice     <|-- HumidifierPurifier
+
+      note bottom of MiniSplit
+        19 <= degrees <= 30
+      end note
+      note bottom of HumidifierPurifier
+        1 <= level <= 5
+      end note
+      note bottom of AirExtractor
+        value ∈ {0, 1}
+      end note
+
+      class SensorFactory {
+        + create(type): Sensor
+      }
+      class ElectrodomesticFactory {
+        + create(type): Electrodomestic
+      }
+
+      SensorFactory          --> Sensor
+      ElectrodomesticFactory --> Electrodomestic
+    }
+
+    ' -----------------------------------------------
+    ' SIMULATION
+    ' -----------------------------------------------
+    package "Simulation" #161B22 {
+
+      class Room {
+        - int    roomSquareMeters
+        - int    windowCount
+        - double dispersionRate
+        - int    updateIntervalSec
+      }
+
+      class RoomEnvironmentHelper {
+        + calculateDelta(room)
+        + simulateEnvironment()
+        + computeDispersion()
+      }
+
+      Room --> RoomEnvironmentHelper
+
+      note right of Room
+        dispersionRate = random(0.15, 0.20)
+        areaFactor     = sqrt(roomSquareMeters)
+        windowFactor   = 1 + (windowCount * 0.05)
+        deltaVar = baseValue * dispersionRate
+                   * areaFactor / windowFactor
+      end note
+    }
+
+    ' -----------------------------------------------
+    ' EMULATOR — centro
+    ' -----------------------------------------------
+    class Emulator {
+      - UUID               uuid
+      - Sensor[]           sensors
+      - Electrodomestic[]  electrodomestics
+      - Room               room
+      - SendInfo[]         sendChannels
+      ..
+      + applySetup(dto: DtoSetup)
+      + start()
+      + stop()
+      + collectData()
+      + controlDevices()
+      + tickEnvironment()
+      + sendData()
+    }
+
+    Emulator --> Sensor
+    Emulator --> Electrodomestic
+    Emulator --> Room
+    Emulator --> SendInfo
+    Emulator --> SensorFactory
+    Emulator --> ElectrodomesticFactory
+  }
+
+  EmulatorManager "1" o--> "*" Emulator
+}
+
+@enduml
+
+
+skinparam {
+  BackgroundColor #0D1117
+  RoundCorner 12
+
+  PackageBackgroundColor #161B22
+  PackageBorderColor #30363D
+  PackageFontColor #E6EDF3
+  PackageFontSize 13
+  PackageFontStyle bold
+
+  ClassBackgroundColor #1C2128
+  ClassBorderColor #30363D
+  ClassFontColor #E6EDF3
+  ClassFontSize 12
+  ClassHeaderBackgroundColor #21262D
+  ClassAttributeFontColor #8B949E
+  ClassAttributeFontSize 11
+  ClassStereotypeFontColor #58A6FF
+
+  InterfaceBackgroundColor #1C2128
+  InterfaceBorderColor #388BFD
+  InterfaceFontColor #79C0FF
+  InterfaceHeaderBackgroundColor #1C2128
+
+  AbstractClassBackgroundColor #1C2128
+  AbstractClassBorderColor #3FB950
+  AbstractClassFontColor #56D364
+  AbstractClassHeaderBackgroundColor #1C2128
+
+  ArrowColor #58A6FF
+  ArrowThickness 1.2
+  ArrowFontColor #E6EDF3
+
+  NoteBackgroundColor #21262D
+  NoteBorderColor #30363D
+  NoteFontColor #8B949E
+  NoteFontSize 10
+
+  Shadowing false
+  Padding 6
+  Margin 6
+}
+
+skinparam package {
+  Style Rectangle
+}
+
+' =============================================
+' SAFE AIR SYSTEM EMULATOR
+' =============================================
+package "⬡  Safe Air System Emulator" #0D1117 {
+
+  ' =============================================
+  ' ABSTRACTS
+  ' =============================================
+  package "Abstracts" #161B22 {
+
+    abstract class Sensor {
+      + {abstract} read()
+    }
+
+    abstract class SendInfo {
+      + {abstract} send(data)
+    }
+
+    abstract class SizedDevice {
+      # int width
+      # int height
+    }
+
+    abstract class Electrodomestic {
+      - boolean isOn
+      + toggle()
+      + {abstract} setState(value)
+    }
+  }
+
+  ' =============================================
+  ' API CONNECTION
+  ' =============================================
+  package "API Connection" #161B22 {
+
+    interface Request {
+      + getSetup(uuid: UUID): DtoSetup
+    }
+
+    interface Subject {
+      + publish(topic, payload)
+    }
+
+    class MQTTPublisher {
+      + send(data)
+    }
+
+    class ApiStorageClient {
+      + send(data)
+      + getSetup(uuid: UUID): DtoSetup
+    }
+
+    class MQTTBroker <<external>> {
+    }
+
+    class DtoSetup {
+      - UUID   emulatorId
+      - int    updateIntervalSec
+      - int    roomSquareMeters
+      - int    windowCount
+      - int    sensorTypes[]
+      - int    deviceTypes[]
+    }
+
+    Request          <|..  ApiStorageClient
+    Subject          <|..  MQTTPublisher
+    SendInfo         <|--  MQTTPublisher
+    SendInfo         <|--  ApiStorageClient
+    ApiStorageClient  -->  DtoSetup
+    MQTTPublisher     -->  MQTTBroker
+  }
+
+  ' =============================================
+  ' EMULATOR MANAGER
+  ' =============================================
+  class EmulatorManager {
+    - Emulator[] emulators
+    - Request    requestInfo
+    ..
+    + addEmulator(emulator)
+    + removeEmulator(uuid)
+    + setupAll()
+    + setup(uuid)
+    + startAll()
+    + stopAll()
+    + getEmulator(uuid): Emulator
+  }
+
+  EmulatorManager --> Request
+  EmulatorManager --> DtoSetup
+
+  ' =============================================
+  ' EMULATION
+  ' =============================================
+  package "Emulation" #0D1117 {
+
+    ' -----------------------------------------------
+    ' IMPL
+    ' -----------------------------------------------
+    package "Impl" #161B22 {
+
+      class HumiditySensor
+      class TemperatureSensor
+      class PM25Sensor
+      class CO2Sensor
+
+      Sensor <|-- HumiditySensor
+      Sensor <|-- TemperatureSensor
+      Sensor <|-- PM25Sensor
+      Sensor <|-- CO2Sensor
+
+      class MiniSplit {
+        + setState(degrees)
+      }
+      class HumidifierPurifier {
+        + setState(level)
+      }
+      class AirExtractor {
+        + setState(onOff)
+      }
+
+      Electrodomestic <|-- MiniSplit
+      Electrodomestic <|-- HumidifierPurifier
+      Electrodomestic <|-- AirExtractor
+      SizedDevice     <|-- MiniSplit
+      SizedDevice     <|-- HumidifierPurifier
+
+      note bottom of MiniSplit
+        19 <= degrees <= 30
+      end note
+      note bottom of HumidifierPurifier
+        1 <= level <= 5
+      end note
+      note bottom of AirExtractor
+        value ∈ {0, 1}
+      end note
+
+      class SensorFactory {
+        + create(type): Sensor
+      }
+      class ElectrodomesticFactory {
+        + create(type): Electrodomestic
+      }
+
+      SensorFactory          --> Sensor
+      ElectrodomesticFactory --> Electrodomestic
+    }
+
+    ' -----------------------------------------------
+    ' SIMULATION
+    ' -----------------------------------------------
+    package "Simulation" #161B22 {
+
+      class Room {
+        - int    roomSquareMeters
+        - int    windowCount
+        - double dispersionRate
+        - int    updateIntervalSec
+      }
+
+      class RoomEnvironmentHelper {
+        + calculateDelta(room)
+        + simulateEnvironment()
+        + computeDispersion()
+      }
+
+      Room --> RoomEnvironmentHelper
+
+      note right of Room
+        dispersionRate = random(0.15, 0.20)
+        areaFactor     = sqrt(roomSquareMeters)
+        windowFactor   = 1 + (windowCount * 0.05)
+        deltaVar = baseValue * dispersionRate
+                   * areaFactor / windowFactor
+      end note
+    }
+
+    ' -----------------------------------------------
+    ' EMULATOR — centro
+    ' -----------------------------------------------
+    class Emulator {
+      - UUID               uuid
+      - Sensor[]           sensors
+      - Electrodomestic[]  electrodomestics
+      - Room               room
+      - SendInfo[]         sendChannels
+      ..
+      + applySetup(dto: DtoSetup)
+      + start()
+      + stop()
+      + collectData()
+      + controlDevices()
+      + tickEnvironment()
+      + sendData()
+    }
+
+    Emulator --> Sensor
+    Emulator --> Electrodomestic
+    Emulator --> Room
+    Emulator --> SendInfo
+    Emulator --> SensorFactory
+    Emulator --> ElectrodomesticFactory
+  }
+
+  EmulatorManager "1" o--> "*" Emulator
+}
+
+@enduml
