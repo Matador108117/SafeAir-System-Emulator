@@ -16,8 +16,8 @@ This document defines externalized contracts for local mode observability and ma
 
 ```json
 {
-  "eventId": "uuid",
-  "emulatorId": "uuid",
+  "eventId": "EVT-000001",
+  "emulatorId": "EMU-0001",
   "tickNumber": 0,
   "timestampUtc": "2026-03-12T12:00:00Z",
   "tickDurationMs": 100,

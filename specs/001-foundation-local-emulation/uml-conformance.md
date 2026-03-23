@@ -35,7 +35,7 @@
 - **Implementation**: `/src/main/java/com/safeair/emulator/api/client/Request.java`
 - **Compliance**:
   - Clean interface with single responsibility
-  - `getSetup(UUID)` method matches contract signature
+  - `getSetup(String emulatorId)` method matches contract signature
   - Implemented by `ApiStorageClient`
 
 #### ✅ Interface: `Subject`

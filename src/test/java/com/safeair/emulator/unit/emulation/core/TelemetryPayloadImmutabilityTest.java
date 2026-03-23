@@ -3,7 +3,6 @@ package com.safeair.emulator.unit.emulation.core;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -29,7 +28,7 @@ class TelemetryPayloadImmutabilityTest {
 
         return new TelemetryPayload(
                 Instant.now(),
-                UUID.randomUUID(),
+                "EMU-0001",
                 1000L,
                 0,
                 1,
@@ -69,7 +68,7 @@ class TelemetryPayloadImmutabilityTest {
     void nullSensors_treatedAsEmptyMap() {
         RoomStateSnapshot snapshot = new RoomStateSnapshot(24.0, 45.0, 500.0, 10.0, 0.17, 25, 2);
         TelemetryPayload p = new TelemetryPayload(
-                Instant.now(), UUID.randomUUID(), 0, 0, 1, 0L, snapshot, null, null);
+                Instant.now(), "EMU-0001", 0, 0, 1, 0L, snapshot, null, null);
         assertNotNull(p.sensors());
         assertTrue(p.sensors().isEmpty());
         assertNotNull(p.devices());

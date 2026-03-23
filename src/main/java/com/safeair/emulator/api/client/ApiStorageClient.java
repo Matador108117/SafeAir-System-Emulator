@@ -2,7 +2,6 @@ package com.safeair.emulator.api.client;
 
 import com.safeair.emulator.abstracts.SendInfo;
 import com.safeair.emulator.api.dto.DtoSetup;
-import java.util.UUID;
 
 public class ApiStorageClient extends SendInfo implements Request {
     @Override
@@ -11,7 +10,7 @@ public class ApiStorageClient extends SendInfo implements Request {
     }
 
     @Override
-    public DtoSetup getSetup(UUID uuid) {
-        return new DtoSetup(uuid, 1, 35, 0, new int[] {1, 2, 3, 4}, new int[] {1, 2, 3});
+    public DtoSetup getSetup(String emulatorId) {
+        return new DtoSetup(emulatorId, 1, 35, 0, new int[] {1, 2, 3, 4}, new int[] {1, 2, 3});
     }
 }

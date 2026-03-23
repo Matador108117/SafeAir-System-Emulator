@@ -1,0 +1,7 @@
+spring:
+  config:
+    activate:
+      on-profile: production
+
+# Production mode:
+# Emulator setup and lifecycle are expected to come from external MQTT/API flows.

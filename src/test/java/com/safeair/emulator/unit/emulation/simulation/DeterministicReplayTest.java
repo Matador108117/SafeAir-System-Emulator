@@ -1,7 +1,5 @@
 package com.safeair.emulator.unit.emulation.simulation;
 
-import java.util.UUID;
-
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -20,10 +18,10 @@ import com.safeair.emulator.emulation.simulation.SeededRandomSource;
  */
 class DeterministicReplayTest {
 
-    private static final UUID ID_A = UUID.fromString("cafecafe-0000-0000-0000-000000000001");
-    private static final UUID ID_B = UUID.fromString("deadbeef-0000-0000-0000-000000000002");
+    private static final String ID_A = "EMU-0001";
+    private static final String ID_B = "EMU-0002";
 
-    private double[] runSimulation(UUID id, int ticks) {
+    private double[] runSimulation(String id, int ticks) {
         long seed = EmulatorSeedStrategy.seedFrom(id);
         SeededRandomSource rng = new SeededRandomSource(seed);
         Room room = new Room(25, 2, 5, rng);

@@ -2,7 +2,6 @@ package com.safeair.emulator.unit.manager;
 
 import java.time.Instant;
 import java.util.List;
-import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -25,7 +24,7 @@ class TelemetryDispatcherTest {
 
     private TelemetryPayload makePayload() {
         RoomStateSnapshot snap = new RoomStateSnapshot(24, 45, 500, 10, 0.17, 25, 2);
-        return new TelemetryPayload(Instant.now(), UUID.randomUUID(), 0, 0, 1, 0, snap, null, null);
+        return new TelemetryPayload(Instant.now(), "EMU-0001", 0, 0, 1, 0, snap, null, null);
     }
 
     @Test

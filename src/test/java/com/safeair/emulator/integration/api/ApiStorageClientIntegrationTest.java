@@ -1,7 +1,5 @@
 package com.safeair.emulator.integration.api;
 
-import java.util.UUID;
-
 import static org.assertj.core.api.Assertions.assertThat;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -27,19 +25,19 @@ class ApiStorageClientIntegrationTest {
     }
     
     /**
-     * Test that getSetup returns valid DtoSetup for any UUID
+     * Test that getSetup returns valid DtoSetup for any emulator ID.
      */
     @Test
-    void getSetup_withValidUuid_returnsValidDtoSetup() {
+    void getSetup_withValidEmulatorId_returnsValidDtoSetup() {
         // Given
-        UUID testUuid = UUID.randomUUID();
+        String emulatorId = "EMU-0001";
         
         // When
-        DtoSetup result = apiStorageClient.getSetup(testUuid);
+        DtoSetup result = apiStorageClient.getSetup(emulatorId);
         
         // Then
         assertThat(result).isNotNull();
-        assertThat(result.emulatorId()).isEqualTo(testUuid);
+        assertThat(result.emulatorId()).isEqualTo(emulatorId);
         assertThat(result.updateIntervalSec()).isPositive();
         assertThat(result.roomSquareMeters()).isPositive();
         assertThat(result.windowCount()).isGreaterThanOrEqualTo(0);
@@ -48,18 +46,18 @@ class ApiStorageClientIntegrationTest {
     }
     
     /**
-     * Test that getSetup preserves UUID identity in returned setup
+     * Test that getSetup preserves ID identity in returned setup.
      */
     @Test
-    void getSetup_preservesUuidIdentity() {
+    void getSetup_preservesIdIdentity() {
         // Given
-        UUID specificUuid = UUID.fromString("123e4567-e89b-12d3-a456-426614174000");
+        String specificId = "EMU-0142";
         
         // When
-        DtoSetup result = apiStorageClient.getSetup(specificUuid);
+        DtoSetup result = apiStorageClient.getSetup(specificId);
         
         // Then
-        assertThat(result.emulatorId()).isEqualTo(specificUuid);
+        assertThat(result.emulatorId()).isEqualTo(specificId);
     }
     
     /**
@@ -68,10 +66,10 @@ class ApiStorageClientIntegrationTest {
     @Test
     void getSetup_returnsExpectedPlaceholderValues() {
         // Given
-        UUID testUuid = UUID.randomUUID();
+        String emulatorId = "EMU-0007";
         
         // When
-        DtoSetup result = apiStorageClient.getSetup(testUuid);
+        DtoSetup result = apiStorageClient.getSetup(emulatorId);
         
         // Then - Testing current placeholder implementation
         assertThat(result.updateIntervalSec()).isEqualTo(1);
@@ -86,20 +84,20 @@ class ApiStorageClientIntegrationTest {
      */
     @Test
     void getSetup_neverReturnsNull() {
-        // Given multiple different UUIDs
-        UUID[] testUuids = {
-            UUID.randomUUID(),
-            UUID.fromString("00000000-0000-0000-0000-000000000000"),
-            UUID.fromString("ffffffff-ffff-ffff-ffff-ffffffffffff")
+        // Given multiple different IDs
+        String[] testIds = {
+            "EMU-0001",
+            "EMU-0002",
+            "EMU-9999"
         };
         
-        for (UUID uuid : testUuids) {
+        for (String emulatorId : testIds) {
             // When
-            DtoSetup result = apiStorageClient.getSetup(uuid);
+            DtoSetup result = apiStorageClient.getSetup(emulatorId);
             
             // Then
             assertThat(result).isNotNull();
-            assertThat(result.emulatorId()).isEqualTo(uuid);
+            assertThat(result.emulatorId()).isEqualTo(emulatorId);
         }
     }
 }

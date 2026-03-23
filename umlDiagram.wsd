@@ -83,7 +83,7 @@ package "⬡  Safe Air System Emulator" #0D1117 {
   package "API Connection" #161B22 {
 
     interface Request {
-      + getSetup(uuid: UUID): DtoSetup
+      + getSetup(emulatorId: String): DtoSetup
     }
 
     interface Subject {
@@ -96,14 +96,14 @@ package "⬡  Safe Air System Emulator" #0D1117 {
 
     class ApiStorageClient {
       + send(data)
-      + getSetup(uuid: UUID): DtoSetup
+      + getSetup(emulatorId: String): DtoSetup
     }
 
     class MQTTBroker <<external>> {
     }
 
     class DtoSetup {
-      - UUID   emulatorId
+      - String emulatorId
       - int    updateIntervalSec
       - int    roomSquareMeters
       - int    windowCount
@@ -127,12 +127,12 @@ package "⬡  Safe Air System Emulator" #0D1117 {
     - Request    requestInfo
     ..
     + addEmulator(emulator)
-    + removeEmulator(uuid)
+    + removeEmulator(emulatorId)
     + setupAll()
-    + setup(uuid)
+    + setup(emulatorId)
     + startAll()
     + stopAll()
-    + getEmulator(uuid): Emulator
+    + getEmulator(emulatorId): Emulator
   }
 
   EmulatorManager --> Request
@@ -228,7 +228,7 @@ package "⬡  Safe Air System Emulator" #0D1117 {
     ' EMULATOR — centro
     ' -----------------------------------------------
     class Emulator {
-      - UUID               uuid
+      - String             emulatorId
       - Sensor[]           sensors
       - Electrodomestic[]  electrodomestics
       - Room               room
@@ -340,7 +340,7 @@ package "⬡  Safe Air System Emulator" #0D1117 {
   package "API Connection" #161B22 {
 
     interface Request {
-      + getSetup(uuid: UUID): DtoSetup
+      + getSetup(emulatorId: String): DtoSetup
     }
 
     interface Subject {
@@ -353,14 +353,14 @@ package "⬡  Safe Air System Emulator" #0D1117 {
 
     class ApiStorageClient {
       + send(data)
-      + getSetup(uuid: UUID): DtoSetup
+      + getSetup(emulatorId: String): DtoSetup
     }
 
     class MQTTBroker <<external>> {
     }
 
     class DtoSetup {
-      - UUID   emulatorId
+      - String emulatorId
       - int    updateIntervalSec
       - int    roomSquareMeters
       - int    windowCount
@@ -384,12 +384,12 @@ package "⬡  Safe Air System Emulator" #0D1117 {
     - Request    requestInfo
     ..
     + addEmulator(emulator)
-    + removeEmulator(uuid)
+    + removeEmulator(emulatorId)
     + setupAll()
-    + setup(uuid)
+    + setup(emulatorId)
     + startAll()
     + stopAll()
-    + getEmulator(uuid): Emulator
+    + getEmulator(emulatorId): Emulator
   }
 
   EmulatorManager --> Request
@@ -485,7 +485,7 @@ package "⬡  Safe Air System Emulator" #0D1117 {
     ' EMULATOR — centro
     ' -----------------------------------------------
     class Emulator {
-      - UUID               uuid
+      - String             emulatorId
       - Sensor[]           sensors
       - Electrodomestic[]  electrodomestics
       - Room               room

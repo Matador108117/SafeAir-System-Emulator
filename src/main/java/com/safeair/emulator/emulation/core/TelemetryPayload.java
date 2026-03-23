@@ -3,7 +3,6 @@ package com.safeair.emulator.emulation.core;
 import java.time.Instant;
 import java.util.Collections;
 import java.util.Map;
-import java.util.UUID;
 
 public final class TelemetryPayload {
     private final Instant timestamp;
@@ -35,33 +34,6 @@ public final class TelemetryPayload {
         this.roomState = roomState;
         this.sensors = sensors == null ? Map.of() : Collections.unmodifiableMap(sensors);
         this.devices = devices == null ? Map.of() : Collections.unmodifiableMap(devices);
-    }
-
-    public TelemetryPayload(
-            Instant timestamp,
-            UUID emulatorId,
-            long tickDurationMs,
-            int queueSize,
-            int activeEmulatorCount,
-            long droppedTelemetryCount,
-            RoomStateSnapshot roomState,
-            Map<String, Double> sensors,
-            Map<String, DeviceState> devices) {
-        this(
-                timestamp,
-                shortId(emulatorId),
-                tickDurationMs,
-                queueSize,
-                activeEmulatorCount,
-                droppedTelemetryCount,
-                roomState,
-                sensors,
-                devices);
-    }
-
-    private static String shortId(UUID uuid) {
-        String compact = uuid.toString().replace("-", "");
-        return compact.substring(0, 8);
     }
 
     public Instant timestamp() { return timestamp; }

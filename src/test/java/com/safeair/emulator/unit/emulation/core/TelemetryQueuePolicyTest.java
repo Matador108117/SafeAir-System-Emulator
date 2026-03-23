@@ -1,7 +1,6 @@
 package com.safeair.emulator.unit.emulation.core;
 
 import java.time.Instant;
-import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -21,7 +20,7 @@ class TelemetryQueuePolicyTest {
 
     private TelemetryPayload makePayload(int i) {
         RoomStateSnapshot snap = new RoomStateSnapshot(24 + i, 45, 500, 10, 0.17, 25, 2);
-        return new TelemetryPayload(Instant.now(), UUID.randomUUID(), 0, 0, 1, 0, snap, null, null);
+        return new TelemetryPayload(Instant.now(), String.format("EMU-%04d", i), 0, 0, 1, 0, snap, null, null);
     }
 
     @Test

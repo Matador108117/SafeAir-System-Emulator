@@ -158,7 +158,7 @@
 
 ### ✅ API Storage Client Integration
 - **Test File**: `ApiStorageClientIntegrationTest.java`
-- **Coverage**: Contract compliance, null safety, UUID preservation
+- **Coverage**: Contract compliance, null safety, emulator ID preservation
 - **Status**: 4 test scenarios implemented and passing
 
 ### ✅ MQTT Publisher Integration  

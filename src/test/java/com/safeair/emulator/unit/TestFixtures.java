@@ -1,7 +1,5 @@
 package com.safeair.emulator.unit;
 
-import java.util.UUID;
-
 import com.safeair.emulator.api.dto.DtoSetup;
 import com.safeair.emulator.emulation.impl.ElectrodomesticFactory;
 import com.safeair.emulator.emulation.impl.SensorFactory;
@@ -9,14 +7,12 @@ import com.safeair.emulator.emulation.impl.SensorFactory;
 public final class TestFixtures {
     private TestFixtures() {}
 
-    public static final UUID FIXED_UUID_A =
-            UUID.fromString("00000000-0000-0000-0000-000000000001");
-    public static final UUID FIXED_UUID_B =
-            UUID.fromString("00000000-0000-0000-0000-000000000002");
+    public static final String FIXED_EMULATOR_ID_A = "EMU-0001";
+    public static final String FIXED_EMULATOR_ID_B = "EMU-0002";
 
     public static DtoSetup defaultSetup() {
         return new DtoSetup(
-                FIXED_UUID_A,
+                FIXED_EMULATOR_ID_A,
                 5,
                 20,
                 2,
@@ -29,7 +25,7 @@ public final class TestFixtures {
 
     public static DtoSetup closedRoomSetup() {
         return new DtoSetup(
-                FIXED_UUID_A,
+                FIXED_EMULATOR_ID_A,
                 5,
                 25,
                 0,
@@ -37,7 +33,7 @@ public final class TestFixtures {
                 new int[]{});
     }
 
-    public static DtoSetup minimalSetup(UUID id) {
+    public static DtoSetup minimalSetup(String id) {
         return new DtoSetup(id, 5, 16, 1,
                 new int[]{SensorFactory.TEMPERATURE},
                 new int[]{});

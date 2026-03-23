@@ -1,10 +1,9 @@
 package com.safeair.emulator.api.dto;
 
 import java.util.Arrays;
-import java.util.UUID;
 
 public final class DtoSetup {
-    private final UUID emulatorId;
+    private final String emulatorId;
     private final int updateIntervalSec;
     private final int roomSquareMeters;
     private final int windowCount;
@@ -12,7 +11,7 @@ public final class DtoSetup {
     private final int[] deviceTypes;
 
     public DtoSetup(
-            UUID emulatorId,
+            String emulatorId,
             int updateIntervalSec,
             int roomSquareMeters,
             int windowCount,
@@ -26,7 +25,7 @@ public final class DtoSetup {
         this.deviceTypes = deviceTypes == null ? new int[0] : Arrays.copyOf(deviceTypes, deviceTypes.length);
     }
 
-    public UUID emulatorId() {
+    public String emulatorId() {
         return emulatorId;
     }
 

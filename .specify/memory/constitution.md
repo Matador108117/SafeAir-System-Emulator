@@ -1,8 +1,8 @@
 <!--
 Sync Impact Report
-- Version change: 1.0.0 -> 2.0.0
+- Version change: 2.0.0 -> 3.0.0
 - Modified principles:
-	- IV. Domain Rule Enforcement and Simulation Integrity -> IV. Domain Rule Enforcement and Simulation Integrity (windowFactor multiplier amended from 0.05 to 0.08)
+	- II. Fixed Technical Stack and Runtime Contract -> II. Fixed Technical Stack and Runtime Contract (emulator identity migrated from legacy format to prefixed String ID format EMU-0001)
 - Added sections:
 	- None
 - Removed sections:
@@ -33,8 +33,7 @@ implementation, and review.
 
 ### II. Fixed Technical Stack and Runtime Contract
 Implementations MUST use Java 21.0.5, Spring Boot 4.0.3, Maven 3.8.7, and jar packaging.
-Default server port MUST be 8080. Dockerization is mandatory. UUID values MUST use
-java.util.UUID. Reactive stack adoption is prohibited unless explicitly approved through a
+Default server port MUST be 8080. Dockerization is mandatory. Emulator IDs MUST use String format EMU-0001 (prefix EMU- and zero-padded numeric sequence). Reactive stack adoption is prohibited unless explicitly approved through a
 constitution amendment.
 
 Rationale: Fixed platform constraints reduce environment variance and simplify deployment
@@ -137,4 +136,4 @@ Compliance review expectations:
 	closure.
 - Missing compliance evidence blocks merge.
 
-**Version**: 2.0.0 | **Ratified**: 2026-03-12 | **Last Amended**: 2026-03-12
+**Version**: 3.0.0 | **Ratified**: 2026-03-12 | **Last Amended**: 2026-03-22

@@ -1,7 +1,6 @@
 package com.safeair.emulator.integration.emulation;
 
 import java.time.Instant;
-import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -22,7 +21,7 @@ class BackpressureIntegrationTest {
 
     private TelemetryPayload makePayload(int i) {
         RoomStateSnapshot snap = new RoomStateSnapshot(24, 45, 500, 10, 0.17, 25, 2);
-        return new TelemetryPayload(Instant.now(), UUID.randomUUID(), i, 0, 1, 0, snap, null, null);
+        return new TelemetryPayload(Instant.now(), String.format("EMU-%04d", i), i, 0, 1, 0, snap, null, null);
     }
 
     @Test

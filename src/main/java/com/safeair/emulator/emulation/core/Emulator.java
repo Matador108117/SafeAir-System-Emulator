@@ -5,7 +5,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
@@ -27,7 +26,7 @@ import com.safeair.emulator.emulation.simulation.SimulationEngine;
 import com.safeair.emulator.manager.EmulatorLifecycleState;
 
 public class Emulator {
-    private final UUID uuid;
+    private final String emulatorId;
     private final SensorFactory sensorFactory = new SensorFactory();
     private final ElectrodomesticFactory electrodomesticFactory = new ElectrodomesticFactory();
     private final AtomicLong tickCounter = new AtomicLong(0);
@@ -44,14 +43,14 @@ public class Emulator {
     private EmulatorLifecycleState state = EmulatorLifecycleState.CREATED;
     private volatile int activeEmulatorCount = 1;
 
-    public Emulator(UUID uuid, TelemetryQueue telemetryQueue) {
-        this.uuid = uuid;
+    public Emulator(String emulatorId, TelemetryQueue telemetryQueue) {
+        this.emulatorId = emulatorId;
         this.telemetryQueue = telemetryQueue;
-        this.randomSource = new SeededRandomSource(EmulatorSeedStrategy.seedFrom(uuid));
+        this.randomSource = new SeededRandomSource(EmulatorSeedStrategy.seedFrom(emulatorId));
     }
 
-    public UUID uuid() {
-        return uuid;
+    public String emulatorId() {
+        return emulatorId;
     }
 
     public synchronized void applySetup(DtoSetup dto) {
@@ -86,7 +85,7 @@ public class Emulator {
             return;
         }
         state = EmulatorLifecycleState.RUNNING;
-        executor = Executors.newSingleThreadScheduledExecutor(r -> new Thread(r, "emulator-" + uuid));
+        executor = Executors.newSingleThreadScheduledExecutor(r -> new Thread(r, "emulator-" + emulatorId));
         long intervalMs = room.updateIntervalSec() * 1000L;
         executor.scheduleAtFixedRate(this::tickCycle, 0, intervalMs, TimeUnit.MILLISECONDS);
     }
@@ -138,7 +137,7 @@ public class Emulator {
 
         TelemetryPayload payload = new TelemetryPayload(
                 Instant.now(),
-            shortEmulatorId(),
+                emulatorId,
                 tickDurationMs,
                 telemetryQueue.size(),
                 activeEmulatorCount,
@@ -154,11 +153,6 @@ public class Emulator {
                 sensorData,
                 devices);
         telemetryQueue.offer(payload);
-    }
-
-    private String shortEmulatorId() {
-        String compact = uuid.toString().replace("-", "");
-        return compact.substring(0, 8);
     }
 
     public EmulatorLifecycleState state() {

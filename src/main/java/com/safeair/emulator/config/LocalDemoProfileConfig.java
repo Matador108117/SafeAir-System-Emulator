@@ -1,18 +1,17 @@
 package com.safeair.emulator.config;
 
-import java.util.UUID;
-
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
 
 import com.safeair.emulator.api.client.Request;
 import com.safeair.emulator.emulation.core.Emulator;
+import com.safeair.emulator.emulation.core.EmulatorIdGenerator;
 import com.safeair.emulator.emulation.core.TelemetryQueue;
 import com.safeair.emulator.manager.EmulatorManager;
 
 @Configuration
-@Profile("local-demo")
+@Profile("local-demo & !profile1")
 public class LocalDemoProfileConfig {
 
     @Bean
@@ -28,7 +27,7 @@ public class LocalDemoProfileConfig {
     public static class DemoLifecycle {
         private final EmulatorManager emulatorManager;
         private final TelemetryQueue telemetryQueue;
-        private UUID emulatorId;
+        private String emulatorId;
 
         public DemoLifecycle(EmulatorManager emulatorManager, TelemetryQueue telemetryQueue) {
             this.emulatorManager = emulatorManager;
@@ -36,7 +35,7 @@ public class LocalDemoProfileConfig {
         }
 
         public void start() {
-            emulatorId = UUID.randomUUID();
+            emulatorId = EmulatorIdGenerator.next();
             Emulator emulator = new Emulator(emulatorId, telemetryQueue);
             emulatorManager.addEmulator(emulator);
             emulatorManager.setup(emulatorId);

@@ -4,7 +4,7 @@
 
 - Purpose: Runtime aggregate for one emulator loop under manager control.
 - Fields:
-- `emulatorId: UUID` (required, immutable identity)
+- `emulatorId: String (EMU-0001)` (required, immutable identity)
 - `tickIntervalMs: long` (required, > 0)
 - `room: RoomState` (required)
 - `sensors: List<Sensor>` (required, created via SensorFactory)
@@ -58,8 +58,8 @@
 
 - Purpose: Immutable, enqueueable telemetry snapshot emitted by dispatcher.
 - Fields:
-- `eventId: UUID`
-- `emulatorId: UUID`
+- `eventId: String (EVT-000001)`
+- `emulatorId: String (EMU-0001)`
 - `tickNumber: long`
 - `timestampUtc: Instant`
 - `tickDurationMs: long`

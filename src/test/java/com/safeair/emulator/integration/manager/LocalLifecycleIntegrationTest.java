@@ -1,7 +1,5 @@
 package com.safeair.emulator.integration.manager;
 
-import java.util.UUID;
-
 import org.junit.jupiter.api.AfterEach;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -29,7 +27,7 @@ class LocalLifecycleIntegrationTest {
     @Test
     void fullLifecycle_addSetupStart_emulatorRunning() throws InterruptedException {
         TelemetryQueue queue = new TelemetryQueue(1024);
-        UUID id = UUID.randomUUID();
+        String id = "EMU-0101";
         DtoSetup dto = new DtoSetup(id, 1, 20, 2,
                 new int[]{SensorFactory.TEMPERATURE, SensorFactory.HUMIDITY,
                            SensorFactory.CO2, SensorFactory.PM25},
@@ -54,7 +52,7 @@ class LocalLifecycleIntegrationTest {
     @Test
     void removeEmulator_stopsEmulatorGracefully() throws InterruptedException {
         TelemetryQueue queue = new TelemetryQueue(1024);
-        UUID id = UUID.randomUUID();
+        String id = "EMU-0102";
         DtoSetup dto = new DtoSetup(id, 1, 20, 2,
                 new int[]{SensorFactory.TEMPERATURE},
                 new int[]{});
@@ -76,8 +74,8 @@ class LocalLifecycleIntegrationTest {
     @Test
     void multipleEmulators_differentSeeds_divergeAfter50Ticks() {
         // SC-010: different emulatorIds → divergent PRNG sequence
-        UUID idA = UUID.fromString("aaaaaaaa-0000-0000-0000-000000000001");
-        UUID idB = UUID.fromString("bbbbbbbb-0000-0000-0000-000000000002");
+        String idA = "EMU-0201";
+        String idB = "EMU-0202";
 
         // Seed values should differ
         long seedA = com.safeair.emulator.emulation.simulation.EmulatorSeedStrategy.seedFrom(idA);
