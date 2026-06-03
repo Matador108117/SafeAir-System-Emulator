@@ -5,8 +5,12 @@ import com.safeair.emulator.emulation.core.TelemetryPayload;
 import com.safeair.emulator.emulation.core.TelemetryQueue;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 public class TelemetryDispatcher implements Runnable {
+    private static final Logger LOGGER = LoggerFactory.getLogger(TelemetryDispatcher.class);
+
     private final TelemetryQueue queue;
     private final List<SendInfo> channels;
     private final AtomicBoolean running = new AtomicBoolean(true);
@@ -29,7 +33,11 @@ public class TelemetryDispatcher implements Runnable {
                     continue;
                 }
                 for (SendInfo channel : channels) {
-                    channel.send(payload);
+                    try {
+                        channel.send(payload);
+                    } catch (RuntimeException ex) {
+                        LOGGER.warn("Failed to dispatch telemetry payload on channel {}", channel.getClass().getSimpleName(), ex);
+                    }
                 }
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();

@@ -20,6 +20,7 @@ class ApiStorageClientIntegrationTest {
     private ApiStorageClient apiStorageClient;
     
     @BeforeEach
+    @SuppressWarnings("unused")
     void setUp() {
         apiStorageClient = new ApiStorageClient();
     }

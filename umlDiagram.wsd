@@ -1,514 +1,340 @@
-@startuml air safe System Emulator@startuml
+@startuml
 
-skinparam {
-  BackgroundColor #0D1117
-  RoundCorner 12
+title Safe Air Emulator - Current Class Architecture
 
-  PackageBackgroundColor #161B22
-  PackageBorderColor #30363D
-  PackageFontColor #E6EDF3
-  PackageFontSize 13
-  PackageFontStyle bold
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam wrapWidth 220
 
-  ClassBackgroundColor #1C2128
-  ClassBorderColor #30363D
-  ClassFontColor #E6EDF3
-  ClassFontSize 12
-  ClassHeaderBackgroundColor #21262D
-  ClassAttributeFontColor #8B949E
-  ClassAttributeFontSize 11
-  ClassStereotypeFontColor #58A6FF
-
-  InterfaceBackgroundColor #1C2128
-  InterfaceBorderColor #388BFD
-  InterfaceFontColor #79C0FF
-  InterfaceHeaderBackgroundColor #1C2128
-
-  AbstractClassBackgroundColor #1C2128
-  AbstractClassBorderColor #3FB950
-  AbstractClassFontColor #56D364
-  AbstractClassHeaderBackgroundColor #1C2128
-
-  ArrowColor #58A6FF
-  ArrowThickness 1.2
-  ArrowFontColor #E6EDF3
-
-  NoteBackgroundColor #21262D
-  NoteBorderColor #30363D
-  NoteFontColor #8B949E
-  NoteFontSize 10
-
-  Shadowing false
-  Padding 6
-  Margin 6
+package "com.safeair.emulator" {
+  class SafeAirEmulatorApplication
 }
 
-skinparam package {
-  Style Rectangle
+package "com.safeair.emulator.abstracts" {
+  abstract class Sensor
+  abstract class Electrodomestic {
+    +getType(): String
+    +isOn(): boolean
+    +setState(value: int)
+    +getNormalizedState(): int
+  }
+  abstract class SendInfo {
+    +send(data: Object)
+  }
 }
 
-' =============================================
-' SAFE AIR SYSTEM EMULATOR
-' =============================================
-package "⬡  Safe Air System Emulator" #0D1117 {
+package "com.safeair.emulator.api.client" {
+  interface Request {
+    +getSetup(emulatorId: String): DtoSetup
+  }
+  class ApiStorageClient
+  Request <|.. ApiStorageClient
+}
 
-  ' =============================================
-  ' ABSTRACTS
-  ' =============================================
-  package "Abstracts" #161B22 {
-
-    abstract class Sensor {
-      + {abstract} read()
-    }
-
-    abstract class SendInfo {
-      + {abstract} send(data)
-    }
-
-    abstract class SizedDevice {
-      # int width
-      # int height
-    }
-
-    abstract class Electrodomestic {
-      - boolean isOn
-      + toggle()
-      + {abstract} setState(value)
-    }
+package "com.safeair.emulator.api.dto" {
+  class DtoSetup {
+    -emulatorId: String
+    -updateIntervalSec: int
+    -roomSquareMeters: int
+    -windowCount: int
+    -sensorTypes: int[]
+    -deviceTypes: int[]
   }
 
-  ' =============================================
-  ' API CONNECTION
-  ' =============================================
-  package "API Connection" #161B22 {
-
-    interface Request {
-      + getSetup(emulatorId: String): DtoSetup
-    }
-
-    interface Subject {
-      + publish(topic, payload)
-    }
-
-    class MQTTPublisher {
-      + send(data)
-    }
-
-    class ApiStorageClient {
-      + send(data)
-      + getSetup(emulatorId: String): DtoSetup
-    }
-
-    class MQTTBroker <<external>> {
-    }
-
-    class DtoSetup {
-      - String emulatorId
-      - int    updateIntervalSec
-      - int    roomSquareMeters
-      - int    windowCount
-      - int    sensorTypes[]
-      - int    deviceTypes[]
-    }
-
-    Request          <|..  ApiStorageClient
-    Subject          <|..  MQTTPublisher
-    SendInfo         <|--  MQTTPublisher
-    SendInfo         <|--  ApiStorageClient
-    ApiStorageClient  -->  DtoSetup
-    MQTTPublisher     -->  MQTTBroker
+  class ConfigCommand {
+    -commandId: String
+    -scope: Scope
+    -targetEmulatorId: String
+    -receivedAtUtc: Instant
+    -sequence: long
+    -payload: Map<String,String>
+    +isGlobal(): boolean
+    +isSpecific(): boolean
   }
 
-  ' =============================================
-  ' EMULATOR MANAGER
-  ' =============================================
+  enum Scope {
+    GLOBAL
+    EMULATOR
+  }
+
+  class MqttEnvelope
+  ConfigCommand --> Scope
+}
+
+package "com.safeair.emulator.api.adapter" {
+  class TelemetryAdapter {
+    +toProtobuf(payload: TelemetryPayload): byte[]
+    +toMessage(payload: TelemetryPayload): TelemetryMessage
+  }
+
+  class ConfigAdapter {
+    +toCommand(payload: byte[]): ConfigCommand
+    +fromMessage(msg: ConfigCommandMessage): ConfigCommand
+  }
+}
+
+package "com.safeair.emulator.api.mqtt" {
+  interface Subject {
+    +publish(topic: String, payload: Object)
+  }
+
+  class MqttTopics {
+    {static} TELEMETRY_TEMPLATE
+    {static} EMULATOR_CONFIG_TEMPLATE
+    {static} GLOBAL_CONFIG_TOPIC
+    {static} TELEMETRY_QOS = 0
+    {static} CONFIG_QOS = 1
+    {static} telemetryTopic(emulatorId: String): String
+    {static} emulatorConfigTopic(emulatorId: String): String
+  }
+
+  class MQTTConnector {
+    -properties: MqttProperties
+    -client: MqttClient
+    -subscriptions: List<Subscription>
+    -handlers: List<BiConsumer<String, byte[]>>
+    +start()
+    +stop()
+    +isEnabled(): boolean
+    +registerHandler(handler)
+    +subscribe(topic: String, qos: int)
+    +publish(topic: String, payload: byte[], qos: int)
+  }
+
+  class MQTTPublisher {
+    -connector: MQTTConnector
+    -telemetryAdapter: TelemetryAdapter
+    +send(data: Object)
+    +publish(topic: String, payload: Object)
+  }
+
+  class MQTTSubscriber {
+    -connector: MQTTConnector
+    -adapter: ConfigAdapter
+    -dispatcher: ConfigDispatcher
+    +start()
+    +stop()
+    +onMessage(topic: String, payload: byte[])
+  }
+
+  class ConsolePublisher {
+    +send(data: Object)
+  }
+
+  class MQTTBroker <<external>>
+
+  Subject <|.. MQTTPublisher
+  SendInfo <|-- MQTTPublisher
+  SendInfo <|-- ConsolePublisher
+  MQTTConnector --> MQTTBroker
+}
+
+package "com.safeair.emulator.config" {
+  class MqttProperties {
+    -enabled: boolean
+    -host: String
+    -port: int
+    -username: String
+    -password: String
+    -consoleLogEnabled: boolean
+    -tls: Tls
+  }
+
+  class Tls {
+    -enabled: boolean
+  }
+
+  class ExecutorConfig {
+    +emulatorManagerExecutor(): ExecutorService
+    +telemetryDispatcherExecutor(): ExecutorService
+    +configDispatcherExecutor(): ExecutorService
+  }
+
+  class LocalModeConfig
+  class LocalDemoProfileConfig
+  class Profile1YamlDemoConfig
+  class Profile1EmulatorProperties
+
+  MqttProperties *-- Tls
+}
+
+package "com.safeair.emulator.emulation.core" {
+  class Emulator {
+    -emulatorId: String
+    -telemetryQueue: TelemetryQueue
+    -state: EmulatorLifecycleState
+    -activeEmulatorCount: int
+    +applySetup(dto: DtoSetup)
+    +start()
+    +stop()
+    +applyConfig(command: ConfigCommand)
+    +collectData(): Map<String, Double>
+    +sendData(sensorData, tickDurationMs)
+    +state(): EmulatorLifecycleState
+  }
+
+  class TelemetryQueue {
+    -capacity: int
+    -droppedCount: long
+    +offer(payload: TelemetryPayload)
+    +poll(timeoutMillis: long): TelemetryPayload
+    +size(): int
+    +droppedCount(): long
+  }
+
+  class TelemetryPayload {
+    -timestamp: Instant
+    -emulatorId: String
+    -tickDurationMs: long
+    -queueSize: int
+    -activeEmulatorCount: int
+    -droppedTelemetryCount: long
+    -roomState: RoomStateSnapshot
+    -sensors: Map<String,Double>
+    -devices: Map<String,DeviceState>
+  }
+
+  class DeviceState {
+    -on: boolean
+    -attributes: Map<String,Integer>
+  }
+
+  class RoomStateSnapshot {
+    -temperature: double
+    -humidity: double
+    -co2: double
+    -pm25: double
+    -dispersionRate: double
+    -area: int
+    -windows: int
+  }
+
+  class DomainConstants {
+    {static} TELEMETRY_QUEUE_CAPACITY = 1024
+    {static} CONFIG_QUEUE_CAPACITY = 1024
+  }
+}
+
+package "com.safeair.emulator.emulation.impl" {
+  class SensorFactory
+  class ElectrodomesticFactory
+  class MiniSplit
+  class HumidifierPurifier
+  class AirExtractor
+}
+
+package "com.safeair.emulator.emulation.simulation" {
+  class Room {
+    -roomSquareMeters: int
+    -windowCount: int
+    -updateIntervalSec: int
+    -dispersionRate: double
+  }
+
+  class SimulationEngine {
+    +tick(room: Room, devices: List<Electrodomestic>, randomSource: RandomSource)
+    +convergedAll(): boolean
+  }
+
+  class RoomEnvironmentHelper
+  class ConvergenceEvaluator
+  interface RandomSource
+}
+
+package "com.safeair.emulator.manager" {
+  enum EmulatorLifecycleState {
+    CREATED
+    CONFIGURED
+    RUNNING
+    STOPPING
+    STOPPED
+  }
+
   class EmulatorManager {
-    - Emulator[] emulators
-    - Request    requestInfo
-    ..
-    + addEmulator(emulator)
-    + removeEmulator(emulatorId)
-    + setupAll()
-    + setup(emulatorId)
-    + startAll()
-    + stopAll()
-    + getEmulator(emulatorId): Emulator
+    -emulators: Map<String, Emulator>
+    -requestInfo: Request
+    +addEmulator(emulator: Emulator)
+    +removeEmulator(emulatorId: String)
+    +setupAll()
+    +setup(emulatorId: String)
+    +startAll()
+    +stopAll()
+    +applyConfig(command: ConfigCommand)
+    +getEmulatorCount(): int
   }
 
-  EmulatorManager --> Request
-  EmulatorManager --> DtoSetup
-
-  ' =============================================
-  ' EMULATION
-  ' =============================================
-  package "Emulation" #0D1117 {
-
-    ' -----------------------------------------------
-    ' IMPL
-    ' -----------------------------------------------
-    package "Impl" #161B22 {
-
-      class HumiditySensor
-      class TemperatureSensor
-      class PM25Sensor
-      class CO2Sensor
-
-      Sensor <|-- HumiditySensor
-      Sensor <|-- TemperatureSensor
-      Sensor <|-- PM25Sensor
-      Sensor <|-- CO2Sensor
-
-      class MiniSplit {
-        + setState(degrees)
-      }
-      class HumidifierPurifier {
-        + setState(level)
-      }
-      class AirExtractor {
-        + setState(onOff)
-      }
-
-      Electrodomestic <|-- MiniSplit
-      Electrodomestic <|-- HumidifierPurifier
-      Electrodomestic <|-- AirExtractor
-      SizedDevice     <|-- MiniSplit
-      SizedDevice     <|-- HumidifierPurifier
-
-      note bottom of MiniSplit
-        19 <= degrees <= 30
-      end note
-      note bottom of HumidifierPurifier
-        1 <= level <= 5
-      end note
-      note bottom of AirExtractor
-        value ∈ {0, 1}
-      end note
-
-      class SensorFactory {
-        + create(type): Sensor
-      }
-      class ElectrodomesticFactory {
-        + create(type): Electrodomestic
-      }
-
-      SensorFactory          --> Sensor
-      ElectrodomesticFactory --> Electrodomestic
-    }
-
-    ' -----------------------------------------------
-    ' SIMULATION
-    ' -----------------------------------------------
-    package "Simulation" #161B22 {
-
-      class Room {
-        - int    roomSquareMeters
-        - int    windowCount
-        - double dispersionRate
-        - int    updateIntervalSec
-      }
-
-      class RoomEnvironmentHelper {
-        + calculateDelta(room)
-        + simulateEnvironment()
-        + computeDispersion()
-      }
-
-      Room --> RoomEnvironmentHelper
-
-      note right of Room
-        dispersionRate = random(0.15, 0.20)
-        areaFactor     = sqrt(roomSquareMeters)
-        windowFactor   = 1 + (windowCount * 0.05)
-        deltaVar = baseValue * dispersionRate
-                   * areaFactor / windowFactor
-      end note
-    }
-
-    ' -----------------------------------------------
-    ' EMULATOR — centro
-    ' -----------------------------------------------
-    class Emulator {
-      - String             emulatorId
-      - Sensor[]           sensors
-      - Electrodomestic[]  electrodomestics
-      - Room               room
-      - SendInfo[]         sendChannels
-      ..
-      + applySetup(dto: DtoSetup)
-      + start()
-      + stop()
-      + collectData()
-      + controlDevices()
-      + tickEnvironment()
-      + sendData()
-    }
-
-    Emulator --> Sensor
-    Emulator --> Electrodomestic
-    Emulator --> Room
-    Emulator --> SendInfo
-    Emulator --> SensorFactory
-    Emulator --> ElectrodomesticFactory
+  class TelemetryDispatcher {
+    -queue: TelemetryQueue
+    -channels: List<SendInfo>
+    +run()
+    +stop()
   }
 
-  EmulatorManager "1" o--> "*" Emulator
+  class ConfigDispatcher {
+    -queue: Deque<ConfigCommand>
+    -droppedCount: long
+    +enqueue(command: ConfigCommand)
+    +poll(timeoutMillis: long): ConfigCommand
+    +size(): int
+    +droppedCount(): long
+    +run()
+    +stop()
+  }
 }
 
-@enduml
+EmulatorManager --> Request
+EmulatorManager "1" o--> "*" Emulator
+Emulator --> SensorFactory
+Emulator --> ElectrodomesticFactory
+Emulator --> TelemetryQueue
+Emulator --> SimulationEngine
+Emulator --> Room
+Emulator --> EmulatorLifecycleState
 
+TelemetryDispatcher --> TelemetryQueue
+TelemetryDispatcher --> SendInfo
+ConfigDispatcher --> ConfigCommand
+ConfigDispatcher --> EmulatorManager
 
-skinparam {
-  BackgroundColor #0D1117
-  RoundCorner 12
+TelemetryAdapter --> TelemetryPayload
+ConfigAdapter --> ConfigCommand
 
-  PackageBackgroundColor #161B22
-  PackageBorderColor #30363D
-  PackageFontColor #E6EDF3
-  PackageFontSize 13
-  PackageFontStyle bold
+MQTTPublisher --> MQTTConnector
+MQTTPublisher --> TelemetryAdapter
+MQTTSubscriber --> MQTTConnector
+MQTTSubscriber --> ConfigAdapter
+MQTTSubscriber --> ConfigDispatcher
 
-  ClassBackgroundColor #1C2128
-  ClassBorderColor #30363D
-  ClassFontColor #E6EDF3
-  ClassFontSize 12
-  ClassHeaderBackgroundColor #21262D
-  ClassAttributeFontColor #8B949E
-  ClassAttributeFontSize 11
-  ClassStereotypeFontColor #58A6FF
+LocalModeConfig --> MqttProperties
+LocalModeConfig --> MQTTConnector
+LocalModeConfig --> MQTTPublisher
+LocalModeConfig --> MQTTSubscriber
+LocalModeConfig --> TelemetryDispatcher
+LocalModeConfig --> ConfigDispatcher
+Profile1YamlDemoConfig --> EmulatorManager
+Profile1YamlDemoConfig --> Profile1EmulatorProperties
 
-  InterfaceBackgroundColor #1C2128
-  InterfaceBorderColor #388BFD
-  InterfaceFontColor #79C0FF
-  InterfaceHeaderBackgroundColor #1C2128
+note right of MQTTConnector
+  Transport/availability behavior:
+  - TLS mandatory
+  - KeepAlive = 30s
+  - Controlled reconnect to avoid duplicate clients
+  - Telemetry QoS 0, Config QoS 1
+end note
 
-  AbstractClassBackgroundColor #1C2128
-  AbstractClassBorderColor #3FB950
-  AbstractClassFontColor #56D364
-  AbstractClassHeaderBackgroundColor #1C2128
+note bottom of ConfigDispatcher
+  Queue policy:
+  - fixed capacity 1024
+  - drop oldest on overflow
+  - specific command removes pending global
+  - newest command wins per same scope/target
+end note
 
-  ArrowColor #58A6FF
-  ArrowThickness 1.2
-  ArrowFontColor #E6EDF3
-
-  NoteBackgroundColor #21262D
-  NoteBorderColor #30363D
-  NoteFontColor #8B949E
-  NoteFontSize 10
-
-  Shadowing false
-  Padding 6
-  Margin 6
-}
-
-skinparam package {
-  Style Rectangle
-}
-
-' =============================================
-' SAFE AIR SYSTEM EMULATOR
-' =============================================
-package "⬡  Safe Air System Emulator" #0D1117 {
-
-  ' =============================================
-  ' ABSTRACTS
-  ' =============================================
-  package "Abstracts" #161B22 {
-
-    abstract class Sensor {
-      + {abstract} read()
-    }
-
-    abstract class SendInfo {
-      + {abstract} send(data)
-    }
-
-    abstract class SizedDevice {
-      # int width
-      # int height
-    }
-
-    abstract class Electrodomestic {
-      - boolean isOn
-      + toggle()
-      + {abstract} setState(value)
-    }
-  }
-
-  ' =============================================
-  ' API CONNECTION
-  ' =============================================
-  package "API Connection" #161B22 {
-
-    interface Request {
-      + getSetup(emulatorId: String): DtoSetup
-    }
-
-    interface Subject {
-      + publish(topic, payload)
-    }
-
-    class MQTTPublisher {
-      + send(data)
-    }
-
-    class ApiStorageClient {
-      + send(data)
-      + getSetup(emulatorId: String): DtoSetup
-    }
-
-    class MQTTBroker <<external>> {
-    }
-
-    class DtoSetup {
-      - String emulatorId
-      - int    updateIntervalSec
-      - int    roomSquareMeters
-      - int    windowCount
-      - int    sensorTypes[]
-      - int    deviceTypes[]
-    }
-
-    Request          <|..  ApiStorageClient
-    Subject          <|..  MQTTPublisher
-    SendInfo         <|--  MQTTPublisher
-    SendInfo         <|--  ApiStorageClient
-    ApiStorageClient  -->  DtoSetup
-    MQTTPublisher     -->  MQTTBroker
-  }
-
-  ' =============================================
-  ' EMULATOR MANAGER
-  ' =============================================
-  class EmulatorManager {
-    - Emulator[] emulators
-    - Request    requestInfo
-    ..
-    + addEmulator(emulator)
-    + removeEmulator(emulatorId)
-    + setupAll()
-    + setup(emulatorId)
-    + startAll()
-    + stopAll()
-    + getEmulator(emulatorId): Emulator
-  }
-
-  EmulatorManager --> Request
-  EmulatorManager --> DtoSetup
-
-  ' =============================================
-  ' EMULATION
-  ' =============================================
-  package "Emulation" #0D1117 {
-
-    ' -----------------------------------------------
-    ' IMPL
-    ' -----------------------------------------------
-    package "Impl" #161B22 {
-
-      class HumiditySensor
-      class TemperatureSensor
-      class PM25Sensor
-      class CO2Sensor
-
-      Sensor <|-- HumiditySensor
-      Sensor <|-- TemperatureSensor
-      Sensor <|-- PM25Sensor
-      Sensor <|-- CO2Sensor
-
-      class MiniSplit {
-        + setState(degrees)
-      }
-      class HumidifierPurifier {
-        + setState(level)
-      }
-      class AirExtractor {
-        + setState(onOff)
-      }
-
-      Electrodomestic <|-- MiniSplit
-      Electrodomestic <|-- HumidifierPurifier
-      Electrodomestic <|-- AirExtractor
-      SizedDevice     <|-- MiniSplit
-      SizedDevice     <|-- HumidifierPurifier
-
-      note bottom of MiniSplit
-        19 <= degrees <= 30
-      end note
-      note bottom of HumidifierPurifier
-        1 <= level <= 5
-      end note
-      note bottom of AirExtractor
-        value ∈ {0, 1}
-      end note
-
-      class SensorFactory {
-        + create(type): Sensor
-      }
-      class ElectrodomesticFactory {
-        + create(type): Electrodomestic
-      }
-
-      SensorFactory          --> Sensor
-      ElectrodomesticFactory --> Electrodomestic
-    }
-
-    ' -----------------------------------------------
-    ' SIMULATION
-    ' -----------------------------------------------
-    package "Simulation" #161B22 {
-
-      class Room {
-        - int    roomSquareMeters
-        - int    windowCount
-        - double dispersionRate
-        - int    updateIntervalSec
-      }
-
-      class RoomEnvironmentHelper {
-        + calculateDelta(room)
-        + simulateEnvironment()
-        + computeDispersion()
-      }
-
-      Room --> RoomEnvironmentHelper
-
-      note right of Room
-        dispersionRate = random(0.15, 0.20)
-        areaFactor     = sqrt(roomSquareMeters)
-        windowFactor   = 1 + (windowCount * 0.05)
-        deltaVar = baseValue * dispersionRate
-                   * areaFactor / windowFactor
-      end note
-    }
-
-    ' -----------------------------------------------
-    ' EMULATOR — centro
-    ' -----------------------------------------------
-    class Emulator {
-      - String             emulatorId
-      - Sensor[]           sensors
-      - Electrodomestic[]  electrodomestics
-      - Room               room
-      - SendInfo[]         sendChannels
-      ..
-      + applySetup(dto: DtoSetup)
-      + start()
-      + stop()
-      + collectData()
-      + controlDevices()
-      + tickEnvironment()
-      + sendData()
-    }
-
-    Emulator --> Sensor
-    Emulator --> Electrodomestic
-    Emulator --> Room
-    Emulator --> SendInfo
-    Emulator --> SensorFactory
-    Emulator --> ElectrodomesticFactory
-  }
-
-  EmulatorManager "1" o--> "*" Emulator
-}
+note bottom of ExecutorConfig
+  Concurrency model:
+  - Virtual thread executors
+  - dedicated execution lanes for manager/dispatchers
+end note
 
 @enduml

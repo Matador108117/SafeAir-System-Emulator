@@ -3,10 +3,20 @@ spring:
     activate:
       on-profile: profile1
 
+mqtt:
+  enabled: true
+  host: localhost
+  port: 8883
+  tls:
+    enabled: true
+  username: safeair
+  password: safeair
+  console-log-enabled: true
+
 safeair:
   profile1:
     emulators:
-      - emulatorId: EMU-0101
+      - emulatorId: EMU-0001
         updateIntervalSec: 1
         roomSquareMeters: 35
         windowCount: 1
@@ -15,7 +25,7 @@ safeair:
         # Device types: 1=MiniSplit, 2=HumidifierPurifier, 3=AirExtractor
         deviceTypes: [1, 2, 3]
 
-      - emulatorId: EMU-0102
+      - emulatorId: EMU-0002
         updateIntervalSec: 2
         roomSquareMeters: 60
         windowCount: 3

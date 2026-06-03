@@ -4,6 +4,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 import com.safeair.emulator.api.client.Request;
+import com.safeair.emulator.api.dto.ConfigCommand;
 import com.safeair.emulator.api.dto.DtoSetup;
 import com.safeair.emulator.emulation.core.Emulator;
 
@@ -58,6 +59,24 @@ public class EmulatorManager {
 
     public int getEmulatorCount() {
         return emulators.size();
+    }
+
+    public void applyConfig(ConfigCommand command) {
+        if (command.isGlobal()) {
+            emulators.values().forEach(e -> e.applyConfig(command));
+            return;
+        }
+        applyConfig(command.targetEmulatorId(), command);
+    }
+
+    public void applyConfig(String emulatorId, ConfigCommand command) {
+        if (emulatorId == null || emulatorId.isBlank()) {
+            return;
+        }
+        Emulator emulator = emulators.get(emulatorId);
+        if (emulator != null) {
+            emulator.applyConfig(command);
+        }
     }
 
     private void refreshActiveCounts() {

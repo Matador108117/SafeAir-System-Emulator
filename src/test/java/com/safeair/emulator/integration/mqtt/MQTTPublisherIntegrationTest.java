@@ -24,6 +24,7 @@ class MQTTPublisherIntegrationTest {
     private MQTTPublisher mqttPublisher;
     
     @BeforeEach
+    @SuppressWarnings("unused")
     void setUp() {
         mqttPublisher = new MQTTPublisher();
     }

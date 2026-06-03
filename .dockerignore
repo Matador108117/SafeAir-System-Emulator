@@ -11,6 +11,11 @@ target/
 # Logs and env
 *.log*
 .env*
+coverage/
+
+# Docker build metadata
+Dockerfile*
+.dockerignore
 
 # Keep build context small for Java/Maven
 **/.DS_Store

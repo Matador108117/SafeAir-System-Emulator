@@ -11,8 +11,8 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
 
 import com.safeair.emulator.abstracts.Electrodomestic;
-import com.safeair.emulator.abstracts.SendInfo;
 import com.safeair.emulator.abstracts.Sensor;
+import com.safeair.emulator.api.dto.ConfigCommand;
 import com.safeair.emulator.api.dto.DtoSetup;
 import com.safeair.emulator.emulation.impl.ElectrodomesticFactory;
 import com.safeair.emulator.emulation.impl.SensorFactory;
@@ -33,7 +33,6 @@ public class Emulator {
 
     private final List<Sensor> sensors = new ArrayList<>();
     private final List<Electrodomestic> electrodomestics = new ArrayList<>();
-    private final List<SendInfo> sendChannels = new ArrayList<>();
 
     private final TelemetryQueue telemetryQueue;
     private final RandomSource randomSource;
@@ -85,7 +84,9 @@ public class Emulator {
             return;
         }
         state = EmulatorLifecycleState.RUNNING;
-        executor = Executors.newSingleThreadScheduledExecutor(r -> new Thread(r, "emulator-" + emulatorId));
+        executor = Executors.newScheduledThreadPool(
+                1,
+                Thread.ofVirtual().name("emulator-" + emulatorId + "-", 0).factory());
         long intervalMs = room.updateIntervalSec() * 1000L;
         executor.scheduleAtFixedRate(this::tickCycle, 0, intervalMs, TimeUnit.MILLISECONDS);
     }
@@ -103,6 +104,27 @@ public class Emulator {
 
     public void setActiveEmulatorCount(int count) {
         this.activeEmulatorCount = count;
+    }
+
+    public synchronized void applyConfig(ConfigCommand command) {
+        if (command == null || command.payload().isEmpty()) {
+            return;
+        }
+        applyDeviceState("MiniSplit", command.payload().get("minisplitState"));
+        applyDeviceState("HumidifierPurifier", command.payload().get("humidifierState"));
+        applyDeviceState("AirExtractor", command.payload().get("airExtractorState"));
+    }
+
+    private void applyDeviceState(String deviceType, String valueText) {
+        if (valueText == null) {
+            return;
+        }
+        int stateValue = Integer.parseInt(valueText);
+        for (Electrodomestic device : electrodomestics) {
+            if (deviceType.equals(device.getType())) {
+                device.setState(stateValue);
+            }
+        }
     }
 
     private void tickCycle() {

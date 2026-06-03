@@ -1,5 +1,7 @@
 # Java / Maven
 /target/
+build/
+.gradle/
 *.class
 *.jar
 *.war

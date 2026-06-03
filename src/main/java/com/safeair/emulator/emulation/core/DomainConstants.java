@@ -29,5 +29,6 @@ public final class DomainConstants {
     public static final int N_CONSECUTIVE = 5;
 
     public static final int TELEMETRY_QUEUE_CAPACITY = 1024;
+    public static final int CONFIG_QUEUE_CAPACITY = 1024;
     public static final double TICK_TOLERANCE_RATIO = 0.10;
 }
